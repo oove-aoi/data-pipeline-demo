@@ -1,0 +1,32 @@
+version: '3.8'
+services:
+  # 模擬企業內部的 SFTP 檔案伺服器
+  sftp-server:
+    image: atmoz/sftp
+    ports:
+      - "2222:22"
+    volumes:
+      - ./sftp_data:/home/demo_user/upload
+    command: demo_user:demo_pass:1001
+
+  # 儲存清洗後資料的 PostgreSQL
+  postgres-db:
+    image: postgres:15
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin_password
+      POSTGRES_DB: pipeline_db
+    volumes:
+      - ./pg_data:/var/lib/postgresql/data
+
+  # python 獲取資料的程式，可以讓 java 能存取 Docker CLI 與 Docker Daemon利用這個指令
+  python-scraper:
+    build:
+      context: ./scraper-python
+    container_name: python-scraper
+    profiles:
+      - manual
+    networks:
+      - data-sync-network
